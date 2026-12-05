@@ -1,0 +1,39 @@
+{
+  "puerto": 3000,
+  "apiToken": "",
+  "planta": { "lat": -34.86, "lon": -57.90, "nota": "Coordenadas aproximadas: reemplazar por las exactas de la planta" },
+  "clima": { "intervaloMin": 10 },
+  "edge": {
+    "firmware_version": "sim-web-0.3",
+    "periodoMuestraSeg": 1,
+    "confirmaciones": 3,
+    "recuperacion": 3,
+    "histeresis": 1,
+    "bateriaBaja": 20,
+    "umbrales": {
+      "externo": { "advertencia": 35, "critico": 40 },
+      "interno": { "advertencia": 34, "critico": 37 }
+    },
+    "nota": "Umbrales SOLO DE DEMOSTRACIÓN. La política de umbrales la define el Gerente HSE con Ingeniería y especialista ocupacional."
+  },
+  "servidor": {
+    "heartbeatSeg": 5,
+    "heartbeatVencidoSeg": 60,
+    "demoraEventoSeg": 10,
+    "escalarSinReconocerSeg": 60,
+    "bateriaMinimaInicio": 50
+  },
+  "roles": ["Supervisor HSE de turno", "Jefe de Turno", "Gerente HSE"],
+  "turnos": ["T1 Mañana", "T2 Tarde", "T3 Noche"],
+  "chalecos": [
+    { "vest_id": "SW4-001", "descripcion": "Prototipo talle M" },
+    { "vest_id": "SW4-002", "descripcion": "Prototipo talle L" },
+    { "vest_id": "SW4-003", "descripcion": "Prototipo talle XL" }
+  ],
+  "empleados": [
+    { "employee_id": "E-1001", "nombre": "Operador de Recorrida A" },
+    { "employee_id": "E-1002", "nombre": "Operador de Recorrida B" },
+    { "employee_id": "E-1003", "nombre": "Auxiliar de Planta" },
+    { "employee_id": "C-2001", "nombre": "Contratista (PT 1234)" }
+  ]
+}

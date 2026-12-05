@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SW4-VEST · Turno y Mantenimiento</title>
+<style>
+:root{--dk:#1d2733;--mu:#6b7785;--bg:#eef1f5;--gr:#2e9e48;--re:#d32f2f;--bl:#2b8fd6}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--dk);font-size:14px}
+header{background:var(--dk);color:#fff;padding:10px 16px}
+header h1{margin:0;font-size:18px}
+main{max-width:1150px;margin:auto;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px #0001;margin-bottom:12px}
+.card h2{margin:0 0 6px;font-size:15px}
+.small{font-size:11px;color:var(--mu)}
+label{display:block;font-size:12px;margin-top:8px}
+select,input{width:100%;padding:8px;border:1px solid #cfd6de;border-radius:6px;font-size:14px;margin-top:3px}
+button{border:0;border-radius:6px;padding:9px 12px;cursor:pointer;font-weight:600;background:var(--dk);color:#fff;font-size:13px;margin-top:10px}
+button.g{background:var(--gr)}button.r{background:var(--re)}button.b{background:var(--bl)}
+.msg{margin-top:8px;padding:8px;border-radius:6px;font-size:13px;display:none}
+.msg.ok{display:block;background:#e3f4e7;color:#1d6b31}.msg.no{display:block;background:#fde4e4;color:#a12020}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:5px;text-align:left;border-top:1px solid #eef1f5}
+.reg{font-size:11px;padding:2px 7px;border-radius:8px;background:#eef1f5}
+.reg.asignado{background:#e3effa;color:#1b5e9b}.reg.cuarentena{background:#fde4e4;color:#a12020}.reg.inspeccion{background:#fff3cd;color:#6b4e00}.reg.disponible{background:#e3f4e7;color:#1d6b31}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+</style>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header><h1>🪪 SW4-VEST · Turno (emulador de fichado) y Mantenimiento</h1>
+<div class="small" style="color:#c9d3de">Emula la fuente de fichado: envía shift_started / shift_ended con employee_id + vest_id + shift_id. La asignación nunca se infiere por presencia.</div></header>
+<nav class="site-nav" aria-label="Navegación principal"><a href="/">Inicio</a><a href="/chaleco">Emulador</a><a href="/turno" aria-current="page">Turno y mantenimiento</a><a href="/sala">Vista HSE</a><span class="nav-status">PoC · datos temporales</span></nav>
+<main>
+<div>
+ <div class="card">
+  <h2>Check-in (inicio de turno)</h2>
+  <label>Trabajador (lectura de credencial)<select id="emp"></select></label>
+  <label>Chaleco (lectura del ID del chaleco)<select id="vestIn"></select></label>
+  <label>Turno<select id="turno"></select></label>
+  <button class="g" onclick="checkin()">Vincular trabajador ↔ chaleco</button>
+  <div class="msg" id="mIn"></div>
+  <div class="small" style="margin-top:6px">Controles: sin duplicados, chaleco disponible, reportando, con autotest aprobado y batería ≥ <span id="batMin"></span> %.</div>
+ </div>
+ <div class="card">
+  <h2>Check-out (fin de turno)</h2>
+  <label>Asignación activa<select id="activa"></select></label>
+  <button class="b" onclick="checkout()">Devolver chaleco → inspección</button>
+  <div class="msg" id="mOut"></div>
+ </div>
+</div>
+<div>
+ <div class="card">
+  <h2>Mantenimiento: inspección y cuarentena</h2>
+  <label>Chaleco<select id="vestM"></select></label>
+  <label>Observación (obligatoria para liberar de cuarentena)<input id="obs" placeholder="Ej.: limpieza, recarga y prueba funcional OK"></label>
+  <button class="g" onclick="inspeccion(true)">Inspección OK → disponible</button>
+  <button class="r" onclick="inspeccion(false)">Falla → cuarentena</button>
+  <div class="msg" id="mM"></div>
+ </div>
+ <div class="card">
+  <h2>Registro de chalecos</h2>
+  <div class="table-wrap"><table id="tabla"></table></div>
+ </div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let D=null,CFG=null;
+async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||`Error HTTP ${r.status}`);return d}
+function msg(id,d,okTxt){const m=$(id);m.className='msg '+(d.ok?'ok':'no');m.textContent=d.ok?okTxt:'✖ '+d.error}
+function actualizarEstado(){fetch('/api/estado').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(d=>{D=d;render()}).catch(()=>{})}
+fetch('/api/config').then(r=>r.json()).then(c=>{
+ CFG=c;$('batMin').textContent=c.servidor.bateriaMinimaInicio;
+ $('emp').innerHTML=c.empleados.map(e=>`<option value="${e.employee_id}">${e.nombre} · ${e.employee_id}</option>`).join('');
+ const hoy=new Date().toISOString().slice(0,10);
+ $('turno').innerHTML=c.turnos.map(t=>`<option value="${hoy}-${t.split(' ')[0]}">${t} · ${hoy}</option>`).join('');
+ if(c.serverless){actualizarEstado();setInterval(actualizarEstado,2000)}
+ else{const es=new EventSource('/api/stream');es.onmessage=ev=>{D=JSON.parse(ev.data);render()}}
+}).catch(()=>{});
+function render(){
+ if(document.activeElement&&['SELECT','INPUT'].includes(document.activeElement.tagName))return;
+ const sel=(id,html)=>{const v=$(id).value;$(id).innerHTML=html;if([...$(id).options].some(o=>o.value===v))$(id).value=v};
+ sel('vestIn',D.chalecos.map(v=>`<option value="${v.vest_id}">${v.vest_id} · ${v.registro}${v.enlace!=='online'?' · no reporta':''}</option>`).join(''));
+ sel('vestM',D.chalecos.map(v=>`<option value="${v.vest_id}">${v.vest_id} · ${v.registro}</option>`).join(''));
+ sel('activa',D.asignacionesActivas.length?D.asignacionesActivas.map(a=>`<option value="${a.employee_id}">${a.nombre} ↔ ${a.vest_id} · ${a.shift_id}</option>`).join(''):'<option value="">Sin asignaciones activas</option>');
+ $('tabla').innerHTML='<tr><th>Chaleco</th><th>Registro</th><th>Enlace</th><th>Autotest</th><th>Batería</th><th>Asignado a</th></tr>'+D.chalecos.map(v=>`<tr><td>${v.vest_id}</td><td><span class="reg ${v.registro}">${v.registro}</span></td><td>${v.enlace}</td><td>${v.autotest?(v.autotest.ok?'✅':'❌'):'–'}</td><td>${v.bateria!=null?v.bateria+' %':'–'}</td><td>${v.asignacion?v.asignacion.nombre:'–'}</td></tr>`).join('');
+}
+async function checkin(){try{const d=await post('/api/shift',{type:'shift_started',employee_id:$('emp').value,vest_id:$('vestIn').value,shift_id:$('turno').value,actor:'Jefe de Turno'});msg('mIn',d,`✔ ${d.asignacion.nombre} ↔ ${d.asignacion.vest_id} · turno ${d.asignacion.shift_id}`)}catch(e){msg('mIn',{ok:false,error:e.message},'')}}
+async function checkout(){if(!$('activa').value)return;try{const d=await post('/api/shift',{type:'shift_ended',employee_id:$('activa').value,actor:'Jefe de Turno'});msg('mOut',d,`✔ ${d.asignacion.vest_id} devuelto · pasa a inspección${d.eventosAbiertos?` · ATENCIÓN: ${d.eventosAbiertos} evento(s) sin cerrar en HSE`:''}`)}catch(e){msg('mOut',{ok:false,error:e.message},'')}}
+async function inspeccion(ok){try{const d=await post('/api/inspeccion',{vest_id:$('vestM').value,ok,observacion:$('obs').value,actor:'Mantenimiento'});msg('mM',d,`✔ ${$('vestM').value} → ${d.registro}`);if(d.ok)$('obs').value=''}catch(e){msg('mM',{ok:false,error:e.message},'')}}
+</script>
+</body>
+</html>

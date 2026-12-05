@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SW4-VEST · Emulador del chaleco</title>
+<style>
+:root{--dk:#1d2733;--mu:#6b7785;--bg:#eef1f5;--gr:#2e9e48;--ye:#f2b705;--re:#d32f2f;--bl:#2b8fd6;--hv:#d9e021}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--dk);font-size:14px}
+header{background:var(--dk);color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+header h1{margin:0;font-size:17px}
+.tag{font-size:11px;padding:2px 8px;border-radius:10px;background:#f07c1e;color:#fff;font-weight:700}
+main{max-width:1150px;margin:auto;padding:12px;display:grid;grid-template-columns:1fr 1.1fr;gap:12px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px #0001;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:15px}
+.small{font-size:11px;color:var(--mu)}
+button{border:0;border-radius:6px;padding:8px 12px;cursor:pointer;font-weight:600;background:var(--dk);color:#fff;font-size:13px}
+button.s{background:#e3e8ee;color:var(--dk)}button.g{background:var(--gr)}button.r{background:var(--re)}button.b{background:var(--bl)}
+button.on{outline:3px solid var(--re)}
+select,input[type=number]{padding:6px;border:1px solid #cfd6de;border-radius:4px;font-size:13px}
+/* Chaleco */
+.vest{position:relative;background:var(--hv);border-radius:24px 24px 14px 14px;padding:16px;border:3px solid #b9bf12;min-height:330px}
+.vest .band{position:absolute;left:0;right:0;height:12px;background:#c7ccd3}
+.vest.vib{animation:vib .1s linear infinite}
+@keyframes vib{0%{transform:translate(0,0)}25%{transform:translate(-3px,1px)}50%{transform:translate(3px,-1px)}75%{transform:translate(-2px,-1px)}}
+.modulo{position:relative;z-index:1;background:#263040;border-radius:12px;padding:12px;width:290px;margin:40px auto 0;box-shadow:0 4px 10px #0004}
+.oled{background:#000;color:#7fd7ff;font-family:Consolas,'Courier New',monospace;border-radius:4px;padding:8px 10px;height:132px;font-size:13px;line-height:1.35;white-space:pre;overflow:hidden}
+.oled .big{font-size:20px;font-weight:700;color:#fff}
+.leds{display:flex;gap:14px;justify-content:center;margin-top:10px}
+.led{width:20px;height:20px;border-radius:50%;background:#333;border:2px solid #111}
+.led.g.on{background:#3ef06a;box-shadow:0 0 12px #3ef06a}.led.y.on{background:#ffd23f;box-shadow:0 0 12px #ffd23f}.led.r.on{background:#ff4040;box-shadow:0 0 12px #ff4040}
+.led.blink{animation:bl .6s steps(1) infinite}@keyframes bl{50%{background:#333;box-shadow:none}}
+.motor{text-align:center;color:#cfe3f5;font-size:11px;margin-top:6px}
+.sensor{position:absolute;z-index:1;background:#1d2733;color:#fff;font-size:10px;padding:3px 6px;border-radius:6px}
+/* Banco */
+.row{display:grid;grid-template-columns:120px 1fr 70px;gap:8px;align-items:center;margin:6px 0}
+input[type=range]{width:100%}
+.val{font-weight:700;text-align:right}
+.st{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.pill{padding:4px 8px;border-radius:12px;background:#eef1f5;font-size:12px}
+.pill.ok{background:#e3f4e7;color:#1d6b31}.pill.no{background:#fde4e4;color:#a12020}
+.log{height:170px;overflow:auto;font-family:Consolas,monospace;font-size:12px;background:var(--dk);color:#cfe3f5;border-radius:6px;padding:8px}
+.warn{background:#fff3cd;color:#6b4e00;border-radius:8px;padding:8px 10px;font-size:12px}
+.hide{display:none}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+</style>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header>
+ <h1>🦺 SW4-VEST · Emulador del chaleco <span id="hdrVest"></span></h1>
+ <span class="tag">SIMULACIÓN DE LA LÓGICA V1 · NO ES EL HARDWARE</span>
+</header>
+<nav class="site-nav" aria-label="Navegación principal"><a href="/">Inicio</a><a href="/chaleco" aria-current="page">Emulador</a><a href="/turno">Turno y mantenimiento</a><a href="/sala">Vista HSE</a><span class="nav-status">PoC · datos temporales</span></nav>
+<main>
+<section>
+ <div class="card">
+  <h2>Chaleco (módulo electrónico)</h2>
+  <div class="vest" id="vest">
+   <div class="band" style="top:250px"></div><div class="band" style="top:280px"></div>
+   <span class="sensor" style="top:10px;left:14px">③ SHT40 externo (hombro)</span>
+   <span class="sensor" style="top:10px;right:14px">⑩ Motor ERM (hombro)</span>
+   <div class="modulo">
+    <div class="oled" id="oled">APAGADO</div>
+    <div class="leds"><div class="led g" id="lg"></div><div class="led y" id="ly"></div><div class="led r" id="lr"></div></div>
+    <div class="motor" id="motor">⑨ DRV2605L · motor en reposo</div>
+   </div>
+   <span class="sensor" style="bottom:52px;left:14px">④ SHT40 interno (microclima)</span>
+   <span class="sensor" style="bottom:52px;right:14px">⑤ ESP32-S3 · ⑪ energía</span>
+  </div>
+  <div class="small" style="margin-top:8px">El SHT40 externo mide aire ambiente; el interno, aire dentro de la prenda. Ninguno mide temperatura corporal central. La lógica de alerta corre en el chaleco, sin depender del servidor.</div>
+ </div>
+ <div class="card">
+  <h2>Registro local del chaleco</h2>
+  <div class="log" id="log"></div>
+ </div>
+</section>
+
+<section>
+ <div class="card" id="cardEncendido">
+  <h2>1 · Encendido y autotest</h2>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+   <select id="vestSel"></select>
+   <label class="small"><input type="checkbox" id="fPantalla"> Simular falla de pantalla</label>
+   <label class="small"><input type="checkbox" id="fHaptica"> Simular falla háptica</label>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:8px">
+   <button class="g" id="btnOn" onclick="encender()">⏻ Encender y autotest</button>
+   <button class="s" id="btnOff" onclick="apagar()" disabled>Apagar</button>
+  </div>
+  <div class="small" style="margin-top:6px">El autotest verifica ambos SHT40, pantalla, háptica y alimentación. Si falla, el chaleco no debe entregarse (queda en cuarentena).</div>
+ </div>
+
+ <div class="card">
+  <h2>2 · Banco de pruebas (entradas simuladas)</h2>
+  <div class="row"><b>Fuente externo</b>
+   <select id="fuenteExt" onchange="cambioFuente()"><option value="manual">Control manual</option><option value="clima">Clima real (sustituto del SHT40 externo)</option></select><span></span></div>
+  <div class="row"><span>T externa (°C)</span><input type="range" id="tExt" min="10" max="50" step="0.1" value="27"><span class="val" id="vtExt"></span></div>
+  <div class="row"><span>HR externa (%)</span><input type="range" id="hExt" min="5" max="100" step="1" value="55"><span class="val" id="vhExt"></span></div>
+  <div class="row"><span>T interna (°C)</span><input type="range" id="tInt" min="20" max="45" step="0.1" value="31"><span class="val" id="vtInt"></span></div>
+  <div class="row"><span>HR interna (%)</span><input type="range" id="hInt" min="5" max="100" step="1" value="60"><span class="val" id="vhInt"></span></div>
+  <div class="row"><span>Batería (%)</span><input type="range" id="bat" min="0" max="100" step="1" value="90"><span class="val" id="vbat"></span></div>
+  <div class="st">
+   <button class="s" id="bFext" onclick="toggle('falla','externo',this)">Falla I²C SHT40 externo</button>
+   <button class="s" id="bFint" onclick="toggle('falla','interno',this)">Falla I²C SHT40 interno</button>
+   <button class="s" id="bGw" onclick="toggleGw(this)">📡 Cortar gateway Wi-Fi</button>
+  </div>
+  <div class="st">
+   <button class="s" onclick="preset(27,31)">Preset normal</button>
+   <button class="s" onclick="preset(36.5,32)">Preset advertencia</button>
+   <button class="s" onclick="preset(41,37.5)">Preset crítico</button>
+  </div>
+  <div class="small" id="umbrales"></div>
+  <div class="small" id="climaInfo"></div>
+ </div>
+
+ <div class="card">
+  <h2>3 · Estado de comunicación</h2>
+  <div class="st" id="com"></div>
+  <div class="warn">Si se corta el gateway, el aviso local (pantalla, LEDs y vibración) sigue funcionando. Los eventos quedan en el buffer del chaleco y se envían al reconectar. El servidor marca el chaleco OFFLINE cuando el heartbeat supera <span id="vencido"></span> s.</div>
+ </div>
+</section>
+</main>
+
+<script src="/lib/estado-chaleco.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let CFG, maquina=null, vest=null, boot=null, seq=0, loopT=null, hbT=null, climaT=null, buffer=[];
+let falla={externo:false,interno:false}, gwCaido=false, enLinea=false, climaExt=null, ultHaptica=0, ultEstado=null, ultAutotest=null;
+const vibra=p=>{if(navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
+
+function log(t){const h=new Date().toLocaleTimeString('es-AR');$('log').innerHTML=`<div>[${h}] ${t}</div>`+$('log').innerHTML}
+function guardarBuffer(){if(vest)localStorage.setItem(`sw4_buffer_${vest}`,JSON.stringify(buffer))}
+['tExt','hExt','tInt','hInt','bat'].forEach(id=>$(id).addEventListener('input',etiquetas));
+function etiquetas(){$('vtExt').textContent=(+$('tExt').value).toFixed(1);$('vhExt').textContent=$('hExt').value;$('vtInt').textContent=(+$('tInt').value).toFixed(1);$('vhInt').textContent=$('hInt').value;$('vbat').textContent=$('bat').value}
+function preset(te,ti){$('fuenteExt').value='manual';cambioFuente();$('tExt').value=te;$('tInt').value=ti;etiquetas()}
+
+fetch('/api/config').then(r=>r.json()).then(c=>{
+ CFG=c;
+ $('vestSel').innerHTML=c.chalecos.map(v=>`<option value="${v.vest_id}">${v.vest_id} · ${v.descripcion}</option>`).join('');
+ const u=c.edge.umbrales;
+ $('umbrales').innerHTML=`Umbrales DEMO · externo: advertencia ${u.externo.advertencia} °C / crítico ${u.externo.critico} °C · interno: ${u.interno.advertencia} / ${u.interno.critico} °C · confirmación ${c.edge.confirmaciones} lecturas · histéresis ${c.edge.histeresis} °C · recuperación ${c.edge.recuperacion} lecturas válidas`;
+ $('vencido').textContent=c.servidor.heartbeatVencidoSeg;
+ etiquetas();com();
+}).catch(()=>log('No se pudo leer la configuración del servidor'));
+
+function toggle(_,s,b){falla[s]=!falla[s];b.classList.toggle('on',falla[s]);log(`Banco: ${falla[s]?'se simula':'se repara'} falla I²C en SHT40 ${s}`)}
+function toggleGw(b){gwCaido=!gwCaido;b.classList.toggle('on',gwCaido);b.textContent=gwCaido?'📡 Restablecer gateway':'📡 Cortar gateway Wi-Fi';
+ log(gwCaido?'Gateway Wi-Fi CAÍDO: el chaleco sigue avisando localmente y guarda eventos':'Gateway restablecido');enLinea=!gwCaido&&enLinea;if(!gwCaido)vaciarBuffer();com()}
+async function cambioFuente(){const c=$('fuenteExt').value==='clima';$('tExt').disabled=c;$('hExt').disabled=c;if(c)await traerClima();mostrarClima()}
+async function traerClima(){if(gwCaido)return;try{const r=await fetch('/api/clima');const d=await r.json();if(d.real){climaExt=d;log(`Clima real recibido: ${d.t} °C, HR ${d.h} % (${d.fuente})`)}else{climaExt=null;log('Clima real no disponible: se usa control manual')}}catch(e){}}
+function mostrarClima(){$('climaInfo').textContent=$('fuenteExt').value==='clima'?(climaExt?`Externo tomado del clima real: ${climaExt.t} °C, HR ${climaExt.h} % · ${climaExt.fuente}. Es aire exterior de modelo meteorológico, no la medición junto al puesto.`:'Sin dato de clima real: se usa el valor manual.'):''}
+
+function leer(){
+ const usarClima=$('fuenteExt').value==='clima'&&climaExt;
+ const ext=falla.externo?{error:'I2C'}:{t:usarClima?climaExt.t:+$('tExt').value,h:usarClima?climaExt.h:+$('hExt').value};
+ const int=falla.interno?{error:'I2C'}:{t:+$('tInt').value,h:+$('hInt').value};
+ return {externo:ext,interno:int,bateria:+$('bat').value};
+}
+
+async function post(url,body){
+ if(gwCaido)throw new Error('gateway caído');
+ const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
+ return d;
+}
+
+async function encender(){
+ vest=$('vestSel').value; $('hdrVest').textContent='· '+vest;
+ try{buffer=JSON.parse(localStorage.getItem(`sw4_buffer_${vest}`)||'[]')}catch{buffer=[];guardarBuffer()}
+ boot=Date.now().toString(36); seq=0;
+ maquina=EstadoChaleco.crear(CFG.edge);
+ const lect=leer();
+ ultAutotest=EstadoChaleco.autotest(lect,{pantallaOk:!$('fPantalla').checked,hapticaOk:!$('fHaptica').checked,ledsOk:true},CFG.edge);
+ $('btnOn').disabled=true;$('btnOff').disabled=false;$('vestSel').disabled=true;
+ oled(`SW4-VEST ${vest}\nfw ${CFG.edge.firmware_version}\n\nAUTOTEST...`);leds('g','y','r');vibra(200);
+ log(`Encendido ${vest} · firmware ${CFG.edge.firmware_version}`);
+ await new Promise(r=>setTimeout(r,1500));
+ await heartbeat(true);
+ if(!ultAutotest.ok){
+  log('AUTOTEST FALLIDO: '+ultAutotest.fallas.join(', ')+' → NO USAR. Entregar a Mantenimiento');
+  oled(`<span class="big">AUTOTEST FALLA</span>\n${ultAutotest.fallas.slice(0,2).join('\n')}\n\nNO USAR - MANTENIMIENTO`);leds('r');ledBlink(true);
+  hbT=setInterval(()=>heartbeat(false),CFG.servidor.heartbeatSeg*1000);
+  return;
+ }
+ log('Autotest OK · monitoreo térmico activo');
+ loopT=setInterval(paso,CFG.edge.periodoMuestraSeg*1000);
+ hbT=setInterval(()=>heartbeat(false),CFG.servidor.heartbeatSeg*1000);
+ climaT=setInterval(()=>{if($('fuenteExt').value==='clima')traerClima().then(mostrarClima)},60000);
+ paso();
+}
+function apagar(){
+ clearInterval(loopT);clearInterval(hbT);clearInterval(climaT);maquina=null;
+ oled('APAGADO');leds();ledBlink(false);$('vest').classList.remove('vib');$('motor').textContent='⑨ DRV2605L · motor en reposo';
+ $('btnOn').disabled=false;$('btnOff').disabled=true;$('vestSel').disabled=false;enLinea=false;com();
+ log('Chaleco apagado');
+}
+
+async function heartbeat(conAutotest){
+ if(!vest)return;
+ const s=maquina?maquina.snapshot():{estado:null,muestras:0,invalidas:0};
+ const l=leer();
+ const body={vest_id:vest,boot_id:boot,firmware_version:CFG.edge.firmware_version,estado:ultAutotest&&!ultAutotest.ok?null:s.estado,
+  detalle:s,lecturas:l,bateria:l.bateria,muestras:s.muestras,invalidas:s.invalidas,buffer_pendiente:buffer.length};
+ if(conAutotest||boot)body.autotest=ultAutotest;
+ try{await post('/api/vest/heartbeat',body);if(!enLinea){enLinea=true;vaciarBuffer()}}
+ catch(e){if(enLinea)log('Heartbeat no entregado ('+e.message+')');enLinea=false}
+ com();
+}
+
+async function enviarEvento(ev){
+ try{await post('/api/vest/event',ev);enLinea=true;log(`→ Evento ${ev.type} enviado al servidor`)}
+ catch(e){buffer.push(ev);guardarBuffer();enLinea=false;log(`Evento ${ev.type} guardado en buffer local (${buffer.length} pendientes)`)}
+ com();
+}
+async function vaciarBuffer(){
+ if(!buffer.length||gwCaido)return;
+ log(`Reconciliando ${buffer.length} evento(s) del buffer…`);
+ while(buffer.length){try{await post('/api/vest/event',buffer[0]);buffer.shift();guardarBuffer()}catch(e){break}}
+ if(!buffer.length)log('Buffer vaciado: eventos entregados con su hora original');
+ com();
+}
+
+function paso(){
+ if(!maquina)return;
+ const lect=leer();
+ const r=maquina.paso(lect);
+ for(const e of r.eventos){
+  const ev={...e,vest_id:vest,event_id:`${vest}-${boot}-${++seq}`,timestamp:Date.now(),firmware_version:CFG.edge.firmware_version,lecturas:lect};
+  log(`Estado local: ${e.type}${e.measured_value!=null?` (${e.sensor} ${e.measured_value} ${e.sensor==='bateria'?'%':'°C'})`:e.sensor?` (${e.sensor})`:''}${e.latencia_local_ms!=null?` · confirmado en ${(e.latencia_local_ms/1000).toFixed(1)} s`:''}`);
+  enviarEvento(ev);
+ }
+ pantalla(lect);
+}
+
+/* ----- Salidas locales: OLED, LEDs, háptica ----- */
+function oled(html){$('oled').innerHTML=html}
+function leds(...on){['g','y','r'].forEach(c=>$('l'+c).classList.toggle('on',on.includes(c)))}
+function ledBlink(b){['ly','lr'].forEach(id=>$(id).classList.toggle('blink',b))}
+const fmt=m=>m&&!m.error?`${m.t.toFixed(1)}C ${Math.round(m.h)}%`:'---  ERROR';
+function pantalla(l){
+ const s=maquina.snapshot(), est=s.estado;
+ const txt={NORMAL:'NORMAL',WARNING:'ADVERTENCIA',CRITICAL:'CRITICO',SENSOR_FAULT:'FALLA SENSOR'}[est];
+ let linea=est==='CRITICAL'?'Salir a zona fresca':est==='WARNING'?'Hidratarse / pausa':est==='SENSOR_FAULT'?`SHT40 ${s.sensorFalla||''}`:'';
+ if(est==='SENSOR_FAULT'&&s.recuperando)linea=`Recuperando ${s.recuperando}/${s.recuperacionRequerida}`;
+ if(est!=='SENSOR_FAULT'&&s.confirmando)linea=`Confirmando ${s.confirmando}/${s.confirmacionesRequeridas}`;
+ oled(`<span class="big">${txt}</span>\n${linea}\nEXT ${fmt(l.externo)}\nINT ${fmt(l.interno)}\nBAT ${l.bateria}% ${gwCaido||!enLinea?'WiFi X':'WiFi OK'} buf:${buffer.length}`);
+ ledBlink(est==='SENSOR_FAULT');
+ if(est==='NORMAL')leds('g');else if(est==='WARNING')leds('y');else if(est==='CRITICAL')leds('r');else leds('y','r');
+ // Háptica: al cambiar de estado y luego según el período de repetición
+ const h=EstadoChaleco.HAPTICA[est];const ahora=Date.now();
+ if(h&&(est!==ultEstado||(h.repetirSeg&&ahora-ultHaptica>h.repetirSeg*1000))){
+  ultHaptica=ahora;vibra(h.patron);$('vest').classList.add('vib');
+  $('motor').textContent=`⑨ DRV2605L · vibrando (${est})`;
+  setTimeout(()=>{$('vest').classList.remove('vib');$('motor').textContent='⑨ DRV2605L · motor en reposo'},h.patron.reduce((a,b)=>a+b,0));
+ }
+ if(s.bateriaBaja&&est==='NORMAL')leds('g','y');
+ ultEstado=est;
+}
+function com(){
+ const p=(ok,t)=>`<span class="pill ${ok?'ok':'no'}">${t}</span>`;
+ $('com').innerHTML=p(!gwCaido,gwCaido?'Gateway caído':'Gateway OK')+p(enLinea,enLinea?'Servidor en línea':'Sin servidor')+
+  `<span class="pill">Buffer: ${buffer.length} evento(s)</span>`+(maquina?`<span class="pill">Muestras: ${maquina.snapshot().muestras} · inválidas: ${maquina.snapshot().invalidas}</span>`:'');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SW4-VEST · Vista HSE</title>
+<style>
+:root{--dk:#1d2733;--mu:#6b7785;--bg:#eef1f5;--gr:#2e9e48;--ye:#f2b705;--re:#d32f2f;--bl:#2b8fd6;--or:#f07c1e}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--dk);font-size:14px}
+header{background:var(--dk);color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header h1{margin:0;font-size:18px}
+header a{color:#cfe3f5;font-size:12px;margin-left:10px}
+.tag{font-size:11px;padding:2px 8px;border-radius:10px;background:var(--or);color:#fff;font-weight:700}
+main{max-width:1450px;margin:auto;padding:12px;display:grid;grid-template-columns:1.35fr 1fr;gap:12px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px #0001;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.small{font-size:11px;color:var(--mu)}
+button{border:0;border-radius:6px;padding:6px 10px;cursor:pointer;font-weight:600;background:var(--dk);color:#fff;font-size:12px}
+button.g{background:var(--gr)}button.b{background:var(--bl)}button.s{background:#e3e8ee;color:var(--dk)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.kpi{background:#f3f6f9;border-radius:8px;padding:8px;border-left:4px solid var(--gr)}
+.kpi.alerta{border-left-color:var(--re);background:#fff1f1}.kpi.nd{border-left-color:#c3cad3}
+.kpi b{display:block;font-size:19px}.kpi span{font-size:11px;color:var(--mu)}
+.vests{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.v{border:1px solid #e3e8ee;border-radius:10px;padding:10px;border-top:7px solid #c3cad3}
+.v.NORMAL{border-top-color:var(--gr)}.v.WARNING{border-top-color:var(--ye)}.v.CRITICAL{border-top-color:var(--re);background:#fff5f5}
+.v.SENSOR_FAULT{border-top-color:#8e44ad}.v.offline{border-top-color:var(--mu);background:repeating-linear-gradient(45deg,#fff,#fff 10px,#f4f5f7 10px,#f4f5f7 20px)}
+.est{font-weight:700;font-size:15px;margin:4px 0}
+.reg{font-size:11px;padding:2px 7px;border-radius:8px;background:#eef1f5}
+.reg.asignado{background:#e3effa;color:#1b5e9b}.reg.cuarentena{background:#fde4e4;color:#a12020}.reg.inspeccion{background:#fff3cd;color:#6b4e00}.reg.disponible{background:#e3f4e7;color:#1d6b31}
+.lect{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:6px 0}
+.lect div{background:#f3f6f9;border-radius:6px;padding:4px 6px;font-size:12px}
+.ev{border:1px solid #e3e8ee;border-radius:8px;padding:8px;margin-bottom:8px;border-left:6px solid #c3cad3}
+.ev.CRITICAL,.ev.LINK_LOST,.ev.SELF_TEST_FAIL{border-left-color:var(--re)}.ev.WARNING,.ev.BATTERY_LOW{border-left-color:var(--ye)}.ev.SENSOR_FAULT{border-left-color:#8e44ad}
+.ev.cerrado{opacity:.6}
+.esc{display:flex;gap:4px;margin:5px 0}.esc div{flex:1;text-align:center;font-size:10px;padding:3px;border-radius:4px;background:#eef1f5;color:var(--mu)}
+.esc div.on{background:var(--or);color:#fff;font-weight:700}
+.badge{font-size:10px;padding:1px 6px;border-radius:8px;background:#eef1f5;margin-left:4px}
+.badge.r{background:#fde4e4;color:#a12020}
+.log{height:260px;overflow:auto;font-family:Consolas,monospace;font-size:12px;background:var(--dk);color:#cfe3f5;border-radius:6px;padding:8px}
+.tabs button{margin-right:4px}
+.degr{background:#fff3cd;color:#6b4e00;border-radius:8px;padding:8px 10px;font-size:12px;margin-bottom:8px}
+@media(max-width:1050px){main{grid-template-columns:1fr}}
+</style>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header>
+ <h1>🛡️ SW4-VEST · Vista HSE <span class="small" style="color:#c9d3de" id="conn"></span></h1>
+ <div><span class="tag">PROTOTIPO · NO CERTIFICADO</span>
+ <label class="small" style="color:#c9d3de;margin-left:10px"><input type="checkbox" id="snd" checked> Sonido</label>
+ <label class="small" style="color:#c9d3de;margin-left:6px">Actuar como <select id="rol"></select></label></div>
+</header>
+<nav class="site-nav" aria-label="Navegación principal"><a href="/">Inicio</a><a href="/chaleco">Emulador</a><a href="/turno">Turno y mantenimiento</a><a href="/sala" aria-current="page">Vista HSE</a><span class="nav-status">PoC · datos temporales</span></nav>
+<main>
+<div>
+ <div class="card">
+  <h2>Indicadores de servicio <span class="small">metas a validar · no son resultados de campo</span></h2>
+  <div class="kpis" id="kpis"></div>
+ </div>
+ <div class="card">
+  <h2>Chalecos <span class="small" id="cuenta"></span></h2>
+  <div id="degradado"></div>
+  <div class="vests" id="vests"></div>
+ </div>
+</div>
+<div>
+ <div class="card">
+  <h2>Eventos <span class="tabs"><button class="s" id="tA" onclick="filtro='abiertos';render()">Abiertos</button><button class="s" id="tT" onclick="filtro='todos';render()">Todos</button><a class="small" href="/api/eventos.csv">⬇ CSV</a></span></h2>
+  <div id="eventos"></div>
+ </div>
+ <div class="card">
+  <h2>Auditoría <a class="small" href="/api/auditoria.csv">⬇ CSV</a></h2>
+  <div class="log" id="aud"></div>
+  <div style="margin-top:8px;text-align:right"><button class="s" onclick="if(confirm('¿Reiniciar la demo? Se borran asignaciones, eventos e indicadores.'))post('/api/demo/reiniciar',{})">↺ Reiniciar demo</button></div>
+ </div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let D=null, filtro='abiertos', vistos=new Set(), ac;
+const NOM={NORMAL:'Normal',WARNING:'Advertencia térmica',CRITICAL:'Crítico térmico',SENSOR_FAULT:'Falla de sensor',BATTERY_LOW:'Batería baja',SELF_TEST_FAIL:'Autotest fallido',LINK_LOST:'Heartbeat vencido (sin enlace)',LINK_RESTORED:'Enlace restablecido'};
+const put=(id,html)=>{const el=$(id);if(el._h!==html){el._h=html;el.innerHTML=html}};
+const hora=t=>t?new Date(t).toLocaleTimeString('es-AR'):'';
+function beep(f=600,d=.3){if(!$('snd').checked)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.value=.1;o.start();o.stop(ac.currentTime+d)}catch(e){}}
+document.addEventListener('click',()=>{try{ac=ac||new AudioContext();ac.resume()}catch(e){}},{once:true});
+async function post(u,b){try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)alert(d.error||`Error HTTP ${r.status}`);return d}catch(e){alert(`No se pudo conectar con la API: ${e.message}`);return {ok:false,error:e.message}}}
+const reconocer=id=>post('/api/hse/reconocer',{event_id:id,actor:$('rol').value});
+function cerrar(id){const a=prompt('Acción tomada (obligatorio para cerrar el evento):');if(a!==null)post('/api/hse/cerrar',{event_id:id,actor:$('rol').value,accion:a})}
+
+function actualizarEstado(){fetch('/api/estado').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(d=>{D=d;$('conn').textContent='● conectado';render()}).catch(()=>{$('conn').textContent='● reconectando'})}
+fetch('/api/config').then(r=>r.json()).then(c=>{
+ $('rol').innerHTML=c.roles.map(r=>`<option>${r}</option>`).join('');
+ if(c.serverless){actualizarEstado();setInterval(actualizarEstado,2000)}
+ else{const es=new EventSource('/api/stream');es.onmessage=ev=>{D=JSON.parse(ev.data);$('conn').textContent='● en vivo';render()};es.onerror=()=>{$('conn').textContent='● reconectando'}}
+}).catch(()=>{$('conn').textContent='● sin conexión'});
+
+function kpi(val,lbl,alerta,suf=''){const nd=val==null;return `<div class="kpi ${nd?'nd':alerta?'alerta':''}"><b>${nd?'–':val+suf}</b><span>${lbl}</span></div>`}
+function render(){
+ if(!D)return;
+ const k=D.indicadores;
+ $('tA').style.background=filtro==='abiertos'?'#1d2733':'';$('tA').style.color=filtro==='abiertos'?'#fff':'';
+ $('tT').style.background=filtro==='todos'?'#1d2733':'';$('tT').style.color=filtro==='todos'?'#fff':'';
+ put('kpis',
+  kpi(k.lecturaValidaPct,`Lecturas válidas (${k.muestras} muestras) · KRI inválidas > 1 %`,k.kriInvalidas,' %')+
+  kpi(k.latenciaLocalSeg,'Latencia de alerta local (confirmación)',false,' s')+
+  kpi(k.chalecosListosPct,`Chalecos listos al inicio (${k.checkinIntentos} intentos)`,k.chalecosListosPct!=null&&k.chalecosListosPct<100,' %')+
+  kpi(k.entregaEnTiempoPct,`Entrega remota en tiempo (${k.eventosDemorados} demorados)`,k.eventosDemorados>0,' %')+
+  kpi(k.reconocimientoPromSeg,'Tiempo medio de reconocimiento HSE',false,' s')+
+  kpi(k.asignacionesDuplicadasActivas,`Asignaciones duplicadas activas · ${k.duplicadosRechazados} rechazadas`,k.asignacionesDuplicadasActivas>0)+
+  kpi(k.iniciosBajaCarga,'Intentos de inicio con baja carga (KRI > 0)',k.iniciosBajaCarga>0)+
+  kpi(k.heartbeatVencidos,`Heartbeat vencido ahora · ${k.caidasEnlace} caídas, ${k.tiempoCaidaSeg} s`,k.heartbeatVencidos>0)+
+  kpi(k.inspeccionesFallidas,`Inspecciones fallidas (de ${k.inspecciones}) · autotest fallidos ${k.autotestsFallidos}`,k.inspeccionesFallidas+k.autotestsFallidos>0)+
+  kpi(k.eventosAbiertos,'Eventos abiertos (sin cerrar)',k.eventosAbiertos>0));
+ // Chalecos
+ const off=D.chalecos.filter(v=>v.enlace==='offline'&&v.registro==='asignado');
+ put('degradado',off.length?`<div class="degr">⚠️ <b>Modo degradado:</b> ${off.map(v=>v.vest_id).join(', ')} sin heartbeat. La visibilidad remota no está disponible; el aviso local del chaleco sigue activo. Contactar al trabajador por radio y aplicar el procedimiento manual. Incidente a IT/OT.</div>`:'');
+ $('cuenta').textContent=`${D.chalecos.filter(v=>v.registro==='asignado').length} asignados de ${D.chalecos.length}`;
+ put('vests',D.chalecos.map(v=>{
+  const offline=v.enlace==='offline';const est=v.estadoEdge;
+  const l=v.lecturas||{};const f=m=>m?(m.error?'ERROR':`${(+m.t).toFixed(1)} °C · ${Math.round(m.h)} %`):'–';
+  return `<div class="v ${offline?'offline':est||''}">
+   <b>${v.vest_id}</b> <span class="reg ${v.registro}">${v.registro}</span>
+   <div class="small">${v.asignacion?`👷 ${v.asignacion.nombre} · ${v.asignacion.employee_id} · turno ${v.asignacion.shift_id}`:'Sin asignación'}</div>
+   <div class="est">${offline?'SIN ENLACE · último estado: '+(NOM[est]||'–'):v.enlace==='sin datos'?'Sin datos':(NOM[est]||'Encendido sin monitoreo')}</div>
+   <div class="lect"><div>Ext: ${f(l.externo)}</div><div>Int: ${f(l.interno)}</div>
+   <div>Batería: ${v.bateria!=null?v.bateria+' %':'–'}</div><div>Heartbeat: ${v.segDesdeHeartbeat!=null?'hace '+v.segDesdeHeartbeat+' s':'–'}</div></div>
+   <div class="small">Autotest: ${v.autotest?(v.autotest.ok?'✅ OK '+hora(v.autotest.ts):'❌ '+v.autotest.fallas.join(', ')):'sin dato'} · fw ${v.firmware_version||'–'}${v.bufferPendiente?` · buffer ${v.bufferPendiente}`:''}</div>
+   <div class="small">UWB: no habilitado (V2 exploratorio)</div>
+  </div>`}).join(''));
+ // Eventos
+ const lista=D.eventos.filter(e=>filtro==='todos'||e.estadoHSE==='pendiente'||e.estadoHSE==='reconocido');
+ for(const e of D.eventos){const key=e.event_id+'_'+e.nivel;if(e.estadoHSE==='pendiente'&&!vistos.has(key)){vistos.add(key);beep(e.type==='CRITICAL'||e.nivel>1?420:650,.35)}}
+ put('eventos',lista.length?lista.slice(0,25).map(e=>{
+  const val=e.measured_value!=null?` · ${e.sensor} ${e.measured_value}${e.sensor==='bateria'?' %':e.sensor==='heartbeat'?' s':' °C'}`:e.sensor?` · ${e.sensor}`:'';
+  return `<div class="ev ${e.type} ${e.estadoHSE}">
+   <b>${NOM[e.type]||e.type}</b>${val} <span class="badge">${e.origen}</span>${e.sinAsignacion?'<span class="badge r">sin asignación</span>':''}${e.demorado?`<span class="badge r">buffer +${e.demoraSeg} s</span>`:''}${e.recuperacion?'<span class="badge">recuperación</span>':''}
+   <div class="small">${e.vest_id} · ${e.nombre?e.nombre+' ('+e.employee_id+') · turno '+e.shift_id:'—'} · ${hora(e.timestamp)} · ${e.event_id}${e.nota?' · '+e.nota:''}</div>
+   ${e.estadoHSE==='informativo'?'<div class="small">Informativo</div>':
+    `<div class="esc">${D.roles.map((r,i)=>`<div class="${e.nivel>i?'on':''}">${r}</div>`).join('')}</div>
+     <div class="small">${e.estadoHSE==='pendiente'?'⏳ Pendiente de reconocimiento':e.estadoHSE==='reconocido'?`👁️ Reconocido por ${e.reconocidoPor} en ${e.segReconocimiento} s`:`✅ Cerrado por ${e.cerradoPor}: ${e.accion}`}</div>
+     ${e.estadoHSE==='pendiente'?`<button class="b" onclick="reconocer('${e.event_id}')">Reconocer</button>`:''}
+     ${e.estadoHSE==='reconocido'?`<button class="g" onclick="cerrar('${e.event_id}')">Cerrar con acción</button>`:''}`}
+  </div>`}).join(''):'<div class="small">Sin eventos abiertos.</div>');
+ put('aud',D.auditoria.map(a=>`<div>[${hora(a.ts)}] (${a.actor}) ${a.texto}</div>`).join(''));
+}
+</script>
+</body>
+</html>

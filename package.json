@@ -1,0 +1,13 @@
+{
+  "name": "sw4-vest",
+  "version": "0.3.0",
+  "description": "Smart Workwear 4.0 – servidor local de demostración y emulador del chaleco (Design Baseline v0.3)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=18" },
+  "private": true,
+  "license": "UNLICENSED"
+}

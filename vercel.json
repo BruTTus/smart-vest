@@ -6,8 +6,14 @@
   "buildCommand": null,
   "outputDirectory": "public",
   "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index?__route=/api/:path*"
+    }
+  ],
   "functions": {
-    "api/**/*.js": {
+    "api/index.js": {
       "includeFiles": "{config.json,lib/**,public/**}"
     }
   }

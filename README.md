@@ -53,11 +53,11 @@ Para usar Google Weather como fuente del clima: `set GOOGLE_WEATHER_KEY=tu_clave
 ### Despliegue en Vercel
 
 1. Subir este repositorio a GitHub e importarlo desde Vercel; seleccionar **Other** como framework (también está fijado en `vercel.json`).
-2. Dejar vacíos los comandos de instalación y build; el sitio estático sale de `public/` y la API usa Node.js.
+2. Dejar vacíos los comandos de instalación y build; el sitio estático sale de `public/` y todas las rutas `/api/*` se enrutan a una función Node.js.
 3. Desplegar. Las rutas `/`, `/chaleco`, `/turno` y `/sala` quedan disponibles; `/api/health` comprueba la API.
 
-`vercel.json` configura los archivos estáticos, las rutas limpias y los archivos que debe incluir la función. La
-lógica compartida del emulador se sirve como archivo estático desde `public/lib/estado-chaleco.js`.
+`vercel.json` configura los archivos estáticos, las rutas limpias, el rewrite a la función API y los archivos que
+debe incluirla. La lógica compartida del emulador se sirve como archivo estático desde `public/lib/estado-chaleco.js`.
 
 En Vercel, la demo usa memoria temporal en lugar de escribir en disco. Los datos pueden perderse al reiniciar una
 función y no se garantizan compartidos entre instancias; por eso esta modalidad es solo para demostración, no para

@@ -4,12 +4,12 @@ const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 
 process.env.VERCEL = '1';
-const { handler } = require('../server');
+const handler = require('../api');
 
 function request(method, url, body) {
   const req = new EventEmitter();
   req.method = method;
-  req.url = url;
+  req.url = `/api/index?__route=${encodeURIComponent(url)}`;
   req.headers = {};
   if (body !== undefined) req.body = body;
   const res = {
@@ -44,6 +44,17 @@ test('Función Vercel atiende API y finaliza el stream con un snapshot', async (
 
   const reset = await request('POST', '/api/demo/reiniciar', {});
   assert.equal(JSON.parse(reset.body).ok, true);
+
+  const heartbeat = await request('POST', '/api/vest/heartbeat', {
+    vest_id: 'SW4-001', boot_id: 'test', estado: 'NORMAL', bateria: 90,
+    muestras: 1, invalidas: 0, autotest: { ok: true, fallas: [] }
+  });
+  assert.equal(heartbeat.statusCode, 200);
+  assert.equal(JSON.parse(heartbeat.body).ok, true);
+
+  const hse = await request('POST', '/api/hse/reconocer', { event_id: 'missing' });
+  assert.equal(hse.statusCode, 400);
+  assert.match(JSON.parse(hse.body).error, /Evento inexistente/);
 
   const invalid = await request('POST', '/api/demo/reiniciar', '{');
   assert.equal(invalid.statusCode, 400);

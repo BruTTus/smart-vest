@@ -54,6 +54,7 @@ test('Función Vercel atiende API y finaliza el stream con un snapshot', async (
   assert.match(stream.body, /data: \{"ahora":/);
   assert.equal(stream.ended, true);
 
-  const logic = await request('GET', '/api/lib/estado-chaleco.js');
+  const logic = await request('GET', '/lib/estado-chaleco.js');
+  assert.equal(logic.statusCode, 200);
   assert.match(logic.body, /EstadoChaleco/);
 });

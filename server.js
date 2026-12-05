@@ -158,7 +158,7 @@ async function manejar(req, res) {
       }
       // Archivos estáticos (public/ y la lógica compartida del chaleco)
       let archivo;
-      if (p === '/lib/estado-chaleco.js' || p === '/api/lib/estado-chaleco.js') archivo = path.join(DIR, 'lib', 'estado-chaleco.js');
+      if (p === '/lib/estado-chaleco.js') archivo = path.join(DIR, 'public', 'lib', 'estado-chaleco.js');
       else {
         let f = p === '/' ? '/index.html' : p;
         if (!path.extname(f)) f += '.html';

@@ -56,8 +56,8 @@ Para usar Google Weather como fuente del clima: `set GOOGLE_WEATHER_KEY=tu_clave
 2. Dejar vacíos los comandos de instalación y build; el sitio estático sale de `public/` y la API usa Node.js.
 3. Desplegar. Las rutas `/`, `/chaleco`, `/turno` y `/sala` quedan disponibles; `/api/health` comprueba la API.
 
-`vercel.json` configura los archivos estáticos, las rutas limpias, los archivos que debe incluir la función y el
-rewrite de la lógica compartida del emulador.
+`vercel.json` configura los archivos estáticos, las rutas limpias y los archivos que debe incluir la función. La
+lógica compartida del emulador se sirve como archivo estático desde `public/lib/estado-chaleco.js`.
 
 En Vercel, la demo usa memoria temporal en lugar de escribir en disco. Los datos pueden perderse al reiniciar una
 función y no se garantizan compartidos entre instancias; por eso esta modalidad es solo para demostración, no para
@@ -100,7 +100,8 @@ Si `config.json` tiene `apiToken`, enviar el encabezado `x-api-token`. (Autentic
 ```
 
 ## Archivos
-- `lib/estado-chaleco.js` — máquina de estados del chaleco (la misma corre en el navegador y en las pruebas).
+- `public/lib/estado-chaleco.js` — máquina de estados compartida por el navegador y las pruebas.
+- `lib/estado-chaleco.js` — adaptador CommonJS para las pruebas de Node.js.
 - `lib/servicio.js` — registro de asignaciones, eventos, heartbeat, HSE e indicadores.
 - `server.js` — HTTP, vista en vivo, persistencia y clima.
 - `config.json` — umbrales, tiempos, roles, chalecos y empleados.

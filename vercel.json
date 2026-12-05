@@ -6,12 +6,6 @@
   "buildCommand": null,
   "outputDirectory": "public",
   "cleanUrls": true,
-  "rewrites": [
-    {
-      "source": "/lib/estado-chaleco.js",
-      "destination": "/api/lib/estado-chaleco.js"
-    }
-  ],
   "functions": {
     "api/**/*.js": {
       "includeFiles": "{config.json,lib/**,public/**}"

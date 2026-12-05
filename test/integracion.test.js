@@ -33,6 +33,7 @@ test('Flujo completo: autotest → check-in → evento crítico → HSE reconoce
   assert.equal(s.chalecos.find(v => v.vest_id === 'SW4-001').registro, 'inspeccion');
   const csv = await fetch(BASE + '/api/eventos.csv').then(r => r.text());
   assert.match(csv, /i1/);
-  const js = await fetch(BASE + '/lib/estado-chaleco.js').then(r => r.status);
-  assert.equal(js, 200);
+  const logic = await fetch(BASE + '/lib/estado-chaleco.js');
+  assert.equal(logic.status, 200);
+  assert.match(await logic.text(), /EstadoChaleco/);
 });

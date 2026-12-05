@@ -86,7 +86,7 @@ input[type=range]{width:100%}
    <label class="small"><input type="checkbox" id="fHaptica"> Simular falla háptica</label>
   </div>
   <div style="display:flex;gap:8px;margin-top:8px">
-   <button class="g" id="btnOn" onclick="encender()">⏻ Encender y autotest</button>
+   <button class="g" id="btnOn" onclick="encender()" disabled>⏻ Encender y autotest</button>
    <button class="s" id="btnOff" onclick="apagar()" disabled>Apagar</button>
   </div>
   <div class="small" style="margin-top:6px">El autotest verifica ambos SHT40, pantalla, háptica y alimentación. Si falla, el chaleco no debe entregarse (queda en cuarentena).</div>
@@ -136,14 +136,15 @@ function guardarBuffer(){if(vest)localStorage.setItem(`sw4_buffer_${vest}`,JSON.
 function etiquetas(){$('vtExt').textContent=(+$('tExt').value).toFixed(1);$('vhExt').textContent=$('hExt').value;$('vtInt').textContent=(+$('tInt').value).toFixed(1);$('vhInt').textContent=$('hInt').value;$('vbat').textContent=$('bat').value}
 function preset(te,ti){$('fuenteExt').value='manual';cambioFuente();$('tExt').value=te;$('tInt').value=ti;etiquetas()}
 
-fetch('/api/config').then(r=>r.json()).then(c=>{
+fetch('/api/config').then(r=>{if(!r.ok)throw new Error(`API HTTP ${r.status}`);return r.json()}).then(c=>{
+ if(typeof EstadoChaleco==='undefined')throw new Error('No se cargó la lógica del emulador');
  CFG=c;
  $('vestSel').innerHTML=c.chalecos.map(v=>`<option value="${v.vest_id}">${v.vest_id} · ${v.descripcion}</option>`).join('');
  const u=c.edge.umbrales;
  $('umbrales').innerHTML=`Umbrales DEMO · externo: advertencia ${u.externo.advertencia} °C / crítico ${u.externo.critico} °C · interno: ${u.interno.advertencia} / ${u.interno.critico} °C · confirmación ${c.edge.confirmaciones} lecturas · histéresis ${c.edge.histeresis} °C · recuperación ${c.edge.recuperacion} lecturas válidas`;
  $('vencido').textContent=c.servidor.heartbeatVencidoSeg;
- etiquetas();com();
-}).catch(()=>log('No se pudo leer la configuración del servidor'));
+ $('btnOn').disabled=false;etiquetas();com();
+}).catch(e=>log(`No se pudo iniciar el emulador: ${e.message}`));
 
 function toggle(_,s,b){falla[s]=!falla[s];b.classList.toggle('on',falla[s]);log(`Banco: ${falla[s]?'se simula':'se repara'} falla I²C en SHT40 ${s}`)}
 function toggleGw(b){gwCaido=!gwCaido;b.classList.toggle('on',gwCaido);b.textContent=gwCaido?'📡 Restablecer gateway':'📡 Cortar gateway Wi-Fi';
